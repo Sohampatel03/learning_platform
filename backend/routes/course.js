@@ -19,10 +19,10 @@ const { updateCourseProgress } = require('../controllers/courseProgress')
 
 // categories Controllers
 const {
-    createCategory,
-    showAllCategories,
-    getCategoryPageDetails,
-} = require('../controllers/category');
+  createCategory,
+  showAllCategories,
+  getCategoryPageDetails,
+} = require("../controllers/category");
 
 
 // sections controllers
@@ -103,7 +103,7 @@ router.post("/updateCourseProgress", auth, isStudent, updateCourseProgress)
 
 router.post('/createCategory', auth, isAdmin, createCategory);
 router.get('/showAllCategories', showAllCategories);
-router.post("/getCategoryPageDetails", getCategoryPageDetails)
+router.post("/getCategoryPageDetails", getCategoryPageDetails);
 
 
 

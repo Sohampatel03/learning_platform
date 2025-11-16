@@ -1,142 +1,147 @@
 // AUTH , IS STUDENT , IS INSTRUCTOR , IS ADMIN
 
 const jwt = require("jsonwebtoken");
-require('dotenv').config();
-
+require("dotenv").config();
 
 // ================ AUTH ================
-// user Authentication by checking token validating
+// User Authentication by checking & validating token
 exports.auth = (req, res, next) => {
+  try {
+    console.log("========== AUTH MIDDLEWARE ==========");
+    console.log("Authorization header:", req.headers.authorization);
+    console.log("Cookie token:", req.cookies?.token);
+    console.log("Body token:", req.body?.token);
+
+    let token = null;
+
+    // 1️⃣ Prefer Authorization header (what you send from frontend)
+    const authHeader = req.headers.authorization || req.headers.Authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1]; // remove "Bearer "
+    }
+
+    // 2️⃣ Fallback to cookie
+    if (!token && req.cookies?.token) {
+      token = req.cookies.token;
+    }
+
+    // 3️⃣ Fallback to body
+    if (!token && req.body?.token) {
+      token = req.body.token;
+    }
+
+    console.log("Final token used for verify (before clean):", token);
+
+    // 4️⃣ If no token at all
+    if (!token) {
+      console.log("❌ No token found");
+      return res.status(401).json({
+        success: false,
+        message: "Token missing. Please log in again.",
+      });
+    }
+
+    // 🧼 5️⃣ Clean token (remove wrapping quotes if present: "eyJ..." → eyJ...)
+    if (token && token.startsWith('"') && token.endsWith('"')) {
+      token = token.slice(1, -1);
+    }
+
+    console.log("Final token used for verify (after clean):", token);
+
+    // 6️⃣ Verify token
     try {
-        // extract token by anyone from this 3 ways
-        const token = req.body?.token || req.cookies?.token || req.header('Authorization')?.replace('Bearer ', '');
-
-        // if token is missing
-        if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: 'Token is Missing'
-            });
-        }
-
-        // console.log('Token ==> ', token);
-        // console.log('From body -> ', req.body?.token);
-        // console.log('from cookies -> ', req.cookies?.token);
-        // console.log('from headers -> ', req.header('Authorization')?.replace('Bearer ', ''));
-
-        // verify token
-        try {
-            const decode = jwt.verify(token, process.env.JWT_SECRET);
-            // console.log('verified decode token => ', decode);
-            
-            // *********** example from console ***********
-            // verified decode token =>  {
-            //     email: 'buydavumli@biyac.com',
-            //     id: '650d6ae2914831142c702e4c',
-            //     accountType: 'Student',
-            //     iat: 1699452446,
-            //     exp: 1699538846
-            //   }
-            req.user = decode;
-        }
-        catch (error) {
-            console.log('Error while decoding token');
-            console.log(error);
-            return res.status(401).json({
-                success: false,
-                error: error.message,
-                messgae: 'Error while decoding token'
-            })
-        }
-        // go to next middleware
-        next();
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      console.log("✅ Decoded token:", decoded);
+      req.user = decoded; // { email, id, accountType }
+      return next();
+    } catch (err) {
+      console.log("❌ Error while decoding token:", err.message);
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token. Please log in again.",
+      });
     }
-    catch (error) {
-        console.log('Error while token validating');
-        console.log(error);
-        return res.status(500).json({
-            success: false,
-            messgae: 'Error while token validating'
-        })
-    }
-}
-
-
-
-
+  } catch (error) {
+    console.log("AUTH MIDDLEWARE FATAL ERROR:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Something went wrong while validating token",
+    });
+  }
+};
 
 // ================ IS STUDENT ================
 exports.isStudent = (req, res, next) => {
-    try {
-        // console.log('User data -> ', req.user)
-        if (req.user?.accountType != 'Student') {
-            return res.status(401).json({
-                success: false,
-                messgae: 'This Page is protected only for student'
-            })
-        }
-        // go to next middleware
-        next();
+  try {
+    // console.log('User data -> ', req.user)
+    if (req.user?.accountType !== "Student") {
+      return res.status(401).json({
+        success: false,
+        message: "This page is protected only for Students",
+      });
     }
-    catch (error) {
-        console.log('Error while cheching user validity with student accountType');
-        console.log(error);
-        return res.status(500).json({
-            success: false,
-            error: error.message,
-            messgae: 'Error while cheching user validity with student accountType'
-        })
-    }
-}
-
+    // go to next middleware
+    next();
+  } catch (error) {
+    console.log(
+      "Error while checking user validity with Student accountType"
+    );
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message:
+        "Error while checking user validity with Student accountType",
+    });
+  }
+};
 
 // ================ IS INSTRUCTOR ================
 exports.isInstructor = (req, res, next) => {
-    try {
-        // console.log('User data -> ', req.user)
-        if (req.user?.accountType != 'Instructor') {
-            return res.status(401).json({
-                success: false,
-                messgae: 'This Page is protected only for Instructor'
-            })
-        }
-        // go to next middleware
-        next();
+  try {
+    // console.log('User data -> ', req.user)
+    if (req.user?.accountType !== "Instructor") {
+      return res.status(401).json({
+        success: false,
+        message: "This page is protected only for Instructors",
+      });
     }
-    catch (error) {
-        console.log('Error while cheching user validity with Instructor accountType');
-        console.log(error);
-        return res.status(500).json({
-            success: false,
-            error: error.message,
-            messgae: 'Error while cheching user validity with Instructor accountType'
-        })
-    }
-}
-
+    // go to next middleware
+    next();
+  } catch (error) {
+    console.log(
+      "Error while checking user validity with Instructor accountType"
+    );
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message:
+        "Error while checking user validity with Instructor accountType",
+    });
+  }
+};
 
 // ================ IS ADMIN ================
 exports.isAdmin = (req, res, next) => {
-    try {
-        // console.log('User data -> ', req.user)
-        if (req.user.accountType != 'Admin') {
-            return res.status(401).json({
-                success: false,
-                messgae: 'This Page is protected only for Admin'
-            })
-        }
-        // go to next middleware
-        next();
+  try {
+    // console.log('User data -> ', req.user)
+    if (req.user?.accountType !== "Admin") {
+      return res.status(401).json({
+        success: false,
+        message: "This page is protected only for Admins",
+      });
     }
-    catch (error) {
-        console.log('Error while cheching user validity with Admin accountType');
-        console.log(error);
-        return res.status(500).json({
-            success: false,
-            error: error.message,
-            messgae: 'Error while cheching user validity with Admin accountType'
-        })
-    }
-}
-
-
+    // go to next middleware
+    next();
+  } catch (error) {
+    console.log("Error while checking user validity with Admin accountType");
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      error: error.message,
+      message:
+        "Error while checking user validity with Admin accountType",
+    });
+  }
+};

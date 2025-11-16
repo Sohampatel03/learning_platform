@@ -13,9 +13,18 @@ export default function RenderTotalAmount() {
 
 
   const handleBuyCourse = async () => {
-    const courses = cart.map((course) => course._id)
-    await buyCourse(token, courses, user, navigate, dispatch)
+  const courses = cart.map((course) => course._id)
+
+  console.log("BUY COURSE TOKEN: ", token)   // 👈 move this BEFORE buyCourse
+
+  if (!token) {
+    // Optional: redirect to login instead of calling API with no token
+    // navigate("/login")
+    return
   }
+
+  await buyCourse(token, courses, user, navigate, dispatch)
+}
 
   return (
     <div className="min-w-[280px] rounded-md border-[1px] border-richblack-700 bg-richblack-800 p-6">
